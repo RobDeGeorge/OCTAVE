@@ -351,6 +351,33 @@ private slots:
         QCOMPARE(MediaManager::s_tagReads.load(), before);
     }
 
+    // A name with nothing to tidy is remembered like a tidied one, so the
+    // next start does not look at the file again (here: with no tag store,
+    // it would open it)
+    void aCleanNameIsLookedAtOnce()
+    {
+        const QList<Song> songs{{"Plain Title.wav", "Plain Title", "Ann", "First"},
+                                {"Ann - 01 Other_Title.wav", "Other", "Ann", "First"}};
+        QString tidied;
+        {
+            auto mm = taggedLibrary(songs);
+            waitForBackground(mm.get());
+            QCOMPARE(mm->get_display_name("Plain Title.wav"), QStringLiteral("Plain Title"));
+            tidied = mm->get_display_name("Ann - 01 Other_Title.wav");
+            QVERIFY(tidied != QStringLiteral("Ann - 01 Other_Title"));
+        }
+        auto mm = std::make_unique<MediaManager>();
+        QVERIFY(mm->m_displayNames.contains("Plain Title.wav"));
+        for (const Song &song : songs)
+            mm->m_metaStore.remove(song.file);
+        const int gui = MediaManager::s_guiTagReads.load();
+        mm->set_library_root(m_lib->path());
+        QCOMPARE(MediaManager::s_guiTagReads.load(), gui);
+        QCOMPARE(mm->get_display_name("Plain Title.wav"), QStringLiteral("Plain Title"));
+        QCOMPARE(mm->get_display_name("Ann - 01 Other_Title.wav"), tidied);
+        waitForBackground(mm.get());
+    }
+
     // While playing, the position is saved on a timer: a car cuts the power,
     // it does not pause or quit first
     void positionIsSavedWhilePlaying()
@@ -454,11 +481,14 @@ private slots:
         auto again = std::make_unique<MediaManager>();
         QCOMPARE(kept(*again), first);   // every tag read was kept
         QSignalSpy duration(again.get(), &MediaManager::totalDurationChanged);
+        const int gui = MediaManager::s_guiTagReads.load();
+        // This selects the playlist too. Selecting it again would restart the
+        // pass, and what it had in hand would be read a second time
         again->set_library_root(m_lib->path());
-        again->select_playlist("Road");
         QTRY_VERIFY_WITH_TIMEOUT(duration.count() >= 1, 60000);
         waitForBackground(again.get());
         QCOMPARE(MediaManager::s_tagReads.load() - before, n);   // each file once, over the two runs
+        QCOMPARE(MediaManager::s_guiTagReads.load(), gui);   // the rest in the background, not at the start
         QCOMPARE(again->get_artist_count(), 1);
     }
 

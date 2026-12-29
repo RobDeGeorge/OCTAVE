@@ -2837,12 +2837,15 @@ void MediaManager::_auto_strip_display_names()
         return;
 
     QStringList allFiles;
+    QSet<QString> seen;
     for (auto it = m_playlists.constBegin(); it != m_playlists.constEnd(); ++it) {
         if (it->isCombined)
             continue;
         for (const QString &f : it->files) {
-            if (!allFiles.contains(f))
+            if (!seen.contains(f)) {
+                seen.insert(f);
                 allFiles.append(f);
+            }
         }
     }
 
@@ -2850,6 +2853,7 @@ void MediaManager::_auto_strip_display_names()
         return;
 
     int changed = 0;
+    int kept = 0;
     for (const QString &filename : allFiles) {
         if (m_displayNames.contains(filename))
             continue;
@@ -2857,10 +2861,15 @@ void MediaManager::_auto_strip_display_names()
         if (!cleaned.isEmpty()) {
             m_displayNames.insert(filename, cleaned);
             ++changed;
+        } else if (m_metadataCache.contains(filename)) {
+            // Nothing to tidy: remembered too, as the name it shows anyway,
+            // or every start looks at the file and its name again
+            m_displayNames.insert(filename, get_display_name(filename));
+            ++kept;
         }
     }
 
-    if (changed > 0) {
+    if (changed + kept > 0) {
         _save_display_names();
         qCInfo(lcMedia) << "Auto-stripped" << changed << "of" << allFiles.size() << "filenames";
     }
