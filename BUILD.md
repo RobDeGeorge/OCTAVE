@@ -27,8 +27,8 @@ cmake --build build -j8
 ```
 
 Developer tooling (`src/dev/`) is compiled in when `OCTAVE_DEV_TOOLS` is on: the default only
-for `-DCMAKE_BUILD_TYPE=Debug` desktop builds; any other build type, no build type (including
-multi-config generators such as Visual Studio and Xcode), Android and iOS default to off; pass
+for `-DCMAKE_BUILD_TYPE=Debug` desktop builds; any other build type, no build type (which gives
+Release), multi-config generators such as Visual Studio and Xcode, Android and iOS default to off; pass
 `-DOCTAVE_DEV_TOOLS=ON` to force it. It adds `./build/octave --dev` (`--sim` on your usual
 config, plus the dev overlay) and `--profile` (perf monitor + command server on `127.0.0.1:9876`
 for the MCP / screenshot / perf tooling) and links Qt Test. The simulated car itself (`--sim`,
