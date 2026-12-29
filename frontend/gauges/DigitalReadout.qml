@@ -123,12 +123,14 @@ ValueGaugeBase {
         color: Qt.darker(App.Style.obdBoxBackground, 1.35)
 
         Rectangle {
+            objectName: "readoutCardBar"
             visible: root.hasValue && root.max > root.min
-            width: Math.max(parent.height, parent.width * Math.max(0, Math.min(1, (root.value - root.min) / (root.max - root.min))))
+            // Whole pixels and no animation: readings come faster than one
+            // could end, so it kept the page redrawing at 60 fps all drive
+            width: Math.round(Math.max(parent.height, parent.width * Math.max(0, Math.min(1, (root.value - root.min) / (root.max - root.min)))))
             height: parent.height
             radius: parent.radius
             color: root.alertLevel > 0 ? root._alertColor : root.barColor
-            Behavior on width { NumberAnimation { duration: 200 } }
         }
     }
 }

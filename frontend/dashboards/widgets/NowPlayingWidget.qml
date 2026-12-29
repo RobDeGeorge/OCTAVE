@@ -218,11 +218,12 @@ Item {
                 anchors.left: parent.left
                 anchors.top: parent.top
                 anchors.bottom: parent.bottom
-                width: parent.width * barTrack.shown
+                // Whole pixels and no animation: the position comes every
+                // 100 ms, so one of 200 ms never ended and kept the page
+                // redrawing at 60 fps for as long as music played
+                width: Math.round(parent.width * barTrack.shown)
                 radius: parent.radius
                 color: root.progressColor
-
-                Behavior on width { enabled: !seekArea.pressed; NumberAnimation { duration: 200 } }
             }
 
             // Seek handle
@@ -231,7 +232,7 @@ Item {
                 width: Math.max(barTrack.height * 2.5, App.Spacing.dp(10) * root._fontFit)
                 height: width
                 radius: width / 2
-                x: barTrack.width * barTrack.shown - width / 2
+                x: Math.round(barTrack.width * barTrack.shown - width / 2)
                 anchors.verticalCenter: parent.verticalCenter
                 color: seekArea.pressed ? root.progressColor : root.titleColor
             }

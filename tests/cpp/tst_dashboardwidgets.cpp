@@ -575,6 +575,24 @@ private slots:
         QCOMPARE(root->property("_formatted").toString(), QStringLiteral("-1"));
     }
 
+    // The card's bar is where the reading says at once, on whole pixels: an
+    // animation there never ended while driving and redrew Home at 60 fps
+    void readoutCardBarDoesNotAnimate()
+    {
+        QVERIFY(load("gauges/DigitalReadout.qml"));
+        root->setProperty("card", true);
+        root->setProperty("min", 0);
+        root->setProperty("max", 300);
+        auto *bar = findVisual(qobject_cast<QQuickItem *>(root.get()), "readoutCardBar");
+        QVERIFY(bar);
+        root->setProperty("value", 150);
+        QCOMPARE(bar->width(), 200.0);
+        root->setProperty("value", 100);
+        QCOMPARE(bar->width(), 133.0);
+        root->setProperty("value", 100.1);   // less than a pixel: nothing to redraw
+        QCOMPARE(bar->width(), 133.0);
+    }
+
     void alertBanner()
     {
         // The renderer names a widget at its critical limit, unless the
