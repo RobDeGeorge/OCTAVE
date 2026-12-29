@@ -200,15 +200,7 @@ Item {
                     // not reported yet) so the card shows "--" instead of a fake 0.0.
                     readonly property bool hasValue: liveValue !== undefined
 
-                    // Animated display value - fast rolling effect
                     property real targetValue: liveValue || 0
-                    property real displayValue: targetValue
-                    Behavior on displayValue {
-                        NumberAnimation {
-                            duration: 50
-                            easing.type: Easing.Linear
-                        }
-                    }
 
                     // Square card style (default)
                     Rectangle {
@@ -257,7 +249,7 @@ Item {
                             Text {
                                 width: parent.width
                                 text: cardContainer.hasValue
-                                      ? cardContainer.displayValue.toFixed(App.OBDParameterModel.decimalsFor(modelData.id)) + " " + modelData.unit
+                                      ? cardContainer.targetValue.toFixed(App.OBDParameterModel.decimalsFor(modelData.id)) + " " + modelData.unit
                                       : "--"
                                 color: cardContainer.hasValue ? textColor : labelColor
                                 font.pixelSize: App.Spacing.overallText
@@ -297,16 +289,10 @@ Item {
                                 height: parent.height
                                 radius: parent.radius
                                 color: App.Style.obdBarColor
-                                x: parent.width * Math.min(bar.zeroFrac, bar.valueFrac)
-                                width: Math.max(parent.height,
-                                                parent.width * Math.abs(bar.valueFrac - bar.zeroFrac))
-
-                                Behavior on width {
-                                    NumberAnimation {
-                                        duration: 100
-                                        easing.type: Easing.OutCubic
-                                    }
-                                }
+                                // Whole pixels, no animation (see DigitalReadout's bar)
+                                x: Math.round(parent.width * Math.min(bar.zeroFrac, bar.valueFrac))
+                                width: Math.round(Math.max(parent.height,
+                                                parent.width * Math.abs(bar.valueFrac - bar.zeroFrac)))
                             }
                         }
                     }
@@ -418,7 +404,7 @@ Item {
                             }
 
                             Text {
-                                text: cardContainer.hasValue ? cardContainer.displayValue.toFixed(App.OBDParameterModel.decimalsFor(modelData.id)) : "--"
+                                text: cardContainer.hasValue ? cardContainer.targetValue.toFixed(App.OBDParameterModel.decimalsFor(modelData.id)) : "--"
                                 color: cardContainer.hasValue ? textColor : labelColor
                                 font.pixelSize: App.Spacing.overallText * 1.4
                                 font.bold: true

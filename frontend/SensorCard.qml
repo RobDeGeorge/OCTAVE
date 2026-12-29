@@ -88,14 +88,12 @@ Rectangle {
             visible: card.barValue >= 0
 
             Rectangle {
-                width: parent.width * Math.max(0, Math.min(1, card.barValue))
+                // Whole pixels, no animation: the sensor reports faster than
+                // one could end
+                width: Math.round(parent.width * Math.max(0, Math.min(1, card.barValue)))
                 height: parent.height
                 radius: parent.radius
                 color: App.Style.accent
-
-                Behavior on width {
-                    NumberAnimation { duration: 100; easing.type: Easing.OutQuad }
-                }
             }
         }
     }
