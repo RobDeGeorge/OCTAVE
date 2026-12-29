@@ -1455,8 +1455,10 @@ Item {
                             // Ends at the handle's center, which travels the width
                             // less one handle, so the fill's rounded end stays
                             // tucked under the handle (no sliver of pill at 0%)
-                            width: progressSlider.visualPosition * (parent.width - App.Spacing.mediaRoomSliderButtonWidth)
-                                   + App.Spacing.mediaRoomSliderButtonWidth / 2
+                            // (Whole pixels, as the handle: a move too small
+                            // to see draws the whole page again)
+                            width: Math.round(progressSlider.visualPosition * (parent.width - App.Spacing.mediaRoomSliderButtonWidth)
+                                   + App.Spacing.mediaRoomSliderButtonWidth / 2)
                             height: parent.height
                             radius: height / 2
                             color: App.Style.mediaRoomSeekColor
@@ -1465,7 +1467,7 @@ Item {
 
                     // Fixed handle visibility
                     handle: Item {
-                        x: progressSlider.leftPadding + progressSlider.visualPosition * (progressSlider.availableWidth - width)
+                        x: Math.round(progressSlider.leftPadding + progressSlider.visualPosition * (progressSlider.availableWidth - width))
                         y: progressSlider.topPadding + progressSlider.availableHeight / 2 - height / 2
                         width: App.Spacing.mediaRoomSliderButtonWidth
                         height: App.Spacing.mediaRoomSliderButtonHeight
