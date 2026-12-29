@@ -1,6 +1,15 @@
 cmake_minimum_required(VERSION 3.21)
 project(OCTAVE VERSION 0.9.6 LANGUAGES C CXX)
 
+# No build type means no optimisation at all, so none given is Release. Also
+# for a build folder that was configured without one (its cache has it empty):
+# the in-app update reconfigures the folder it runs from.
+get_property(_octave_multi_config GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
+if(NOT CMAKE_BUILD_TYPE AND NOT _octave_multi_config)
+    message(STATUS "No CMAKE_BUILD_TYPE given: Release")
+    set(CMAKE_BUILD_TYPE Release CACHE STRING "Debug, Release, RelWithDebInfo or MinSizeRel" FORCE)
+endif()
+
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 # Sources are UTF-8 (parametercatalog.cpp has unit strings like "°C"): MSVC
@@ -273,7 +282,7 @@ endif()
 # `octave --profile` (perf monitor + JSON command server on 127.0.0.1:9876,
 # which the dev/ MCP servers and screenshot scripts drive). Both are inactive
 # without their flag. Default ON only for desktop Debug builds; anything else
-# (Release-type, no build type -- the head unit's build dir, multi-config
+# (Release-type, which is also what no build type gives, multi-config
 # generators -- Android, iOS) gets OFF unless asked for, so shipped binaries
 # never contain it.
 if(NOT ANDROID AND NOT IOS AND CMAKE_BUILD_TYPE STREQUAL "Debug")
