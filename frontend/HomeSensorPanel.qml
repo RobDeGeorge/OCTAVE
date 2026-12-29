@@ -103,8 +103,10 @@ Rectangle {
         id: tiltTile
         Item {
             id: tilt
-            readonly property real pitch: App.OBDParameterModel.sample("PITCH")
-            readonly property real roll: App.OBDParameterModel.sample("ROLL")
+            property var heldPitch: ({})
+            property var heldRoll: ({})
+            readonly property real pitch: App.OBDParameterModel.sampleWhile(visible, heldPitch, "PITCH")
+            readonly property real roll: App.OBDParameterModel.sampleWhile(visible, heldRoll, "ROLL")
             // Side by side while both fit, else one above the other
             GridLayout {
                 anchors.centerIn: parent

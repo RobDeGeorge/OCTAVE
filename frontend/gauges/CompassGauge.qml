@@ -27,7 +27,8 @@ Item {
     // ── Data binding ────────────────────────────────────────────────
     // NaN until the magnetometer reports: the card stays put and the
     // readout says "--" (an unknown heading is not north)
-    readonly property real heading: App.OBDParameterModel.sample("HEADING")
+    property var _held: ({})
+    readonly property real heading: App.OBDParameterModel.sampleWhile(visible, _held, "HEADING")
     readonly property bool hasValue: isFinite(heading)
     // Whole degrees 0-359 (359.6 rounds to 0, never "360°")
     readonly property int _degrees: hasValue ? ((Math.round(heading) % 360) + 360) % 360 : 0

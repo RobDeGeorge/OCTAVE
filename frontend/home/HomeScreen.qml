@@ -38,12 +38,25 @@ Item {
     readonly property bool imuConnected: typeof berryIMU !== "undefined" && !!berryIMU && berryIMU.connected
     readonly property var np: (typeof nowPlaying !== "undefined" && nowPlaying) ? nowPlaying : null
     readonly property bool hasTrack: !!np && np.hasTrack
+    // How far through the track, in ms; stands still while another page is up
+    property real positionMs: 0
+    Binding {
+        target: screen
+        property: "positionMs"
+        value: screen.np ? screen.np.positionMs : 0
+        when: screen.visible
+        restoreMode: Binding.RestoreNone
+    }
     readonly property url art: np && np.artUrl !== "" ? np.artUrl : Qt.resolvedUrl("../assets/missing_art.png")
     readonly property string clockText: (typeof clock !== "undefined" && clock) ? clock.time : ""
 
     // ── Readings ──
     // NaN until there is one: "--", no fill, no needle
-    function value(id) { return App.OBDParameterModel.sample(id) }
+    // (the last ones while another page is up)
+    property var _held: ({})
+    function value(id) {
+        return App.OBDParameterModel.sampleWhile(visible, _held[id] || (_held[id] = {}), id)
+    }
     function has(id) { return isFinite(value(id)) }
     function text(id, decimals) {
         var v = value(id)

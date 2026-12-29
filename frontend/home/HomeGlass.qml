@@ -178,7 +178,7 @@ HomeScreen {
                     width: parent.width
                     height: 5.4 * home.u
                     readonly property real part: home.hasTrack && home.np.durationMs > 0
-                                                 ? Math.min(1, home.np.positionMs / home.np.durationMs) : 0
+                                                 ? Math.min(1, home.positionMs / home.np.durationMs) : 0
                     Rectangle {
                         id: track
                         y: 1.2 * home.u
@@ -187,7 +187,7 @@ HomeScreen {
                         radius: height / 2
                         color: Qt.rgba(1, 1, 1, 0.22)
                         Rectangle {
-                            width: parent.width * parent.parent.part
+                            width: Math.round(parent.width * parent.parent.part)
                             height: parent.height
                             radius: height / 2
                             color: home.ink
@@ -196,7 +196,7 @@ HomeScreen {
                     Text {
                         anchors.top: track.bottom
                         anchors.topMargin: 0.8 * home.u
-                        text: home.hasTrack ? home.duration(home.np.positionMs) : ""
+                        text: home.hasTrack ? home.duration(home.positionMs) : ""
                         color: home.dim
                         font.family: home.font
                         font.pixelSize: 2.4 * home.u
@@ -357,11 +357,11 @@ HomeScreen {
                         radius: height / 2
                         color: Qt.rgba(1, 1, 1, 0.18)
                         Rectangle {
-                            width: parent.width * home.norm(chip.modelData)
+                            // Whole pixels, no animation (see DigitalReadout's bar)
+                            width: Math.round(parent.width * home.norm(chip.modelData))
                             height: parent.height
                             radius: height / 2
                             color: home.ink
-                            Behavior on width { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
                         }
                     }
                 }

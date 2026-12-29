@@ -558,6 +558,49 @@ private slots:
         QTRY_VERIFY(hasText(item, "42") || hasText(item, "68"));   // MPH, or km/h
     }
 
+    // Pages stay alive behind the one on screen: a hidden gauge or Home
+    // screen stays at its last reading (a change there drew the whole window
+    // again, on every page) and has the current one as soon as it shows
+    void hiddenGaugesStandStill_data()
+    {
+        QTest::addColumn<QString>("file");
+        QTest::addColumn<QString>("param");
+        QTest::addColumn<QString>("property");
+        QTest::newRow("readout") << "gauges/DigitalReadout.qml" << "SPEED" << "value";
+        QTest::newRow("light") << "gauges/WarningLight.qml" << "SPEED" << "value";
+        QTest::newRow("compass") << "gauges/CompassGauge.qml" << "HEADING" << "heading";
+        QTest::newRow("g-force") << "gauges/GForceGauge.qml" << "LATERAL_G" << "lateralG";
+        QTest::newRow("home screen") << "home/HomeGlass.qml" << "SPEED" << "";
+    }
+
+    void hiddenGaugesStandStill()
+    {
+        QFETCH(QString, file);
+        QFETCH(QString, param);
+        QFETCH(QString, property);
+        QVERIFY(load(file));
+        QQuickWindow window;   // an item with no parent never counts as shown again
+        auto *item = qobject_cast<QQuickItem *>(root.get());
+        item->setParentItem(window.contentItem());
+        const auto unparent = qScopeGuard([item] { item->setParentItem(nullptr); });
+        if (root->property("paramId").isValid())
+            root->setProperty("paramId", param);
+        const auto shown = [&] {
+            return property.isEmpty() ? invoke(root.get(), "value", {param}).toDouble()
+                                      : root->property(property.toUtf8()).toDouble();
+        };
+        store->ingest(param, 1.0f);
+        QTRY_COMPARE(shown(), 1.0);
+        root->setProperty("visible", false);
+        store->ingest(param, 2.0f);
+        QTRY_COMPARE(store->value(param).toDouble(), 2.0);
+        QCOMPARE(shown(), 1.0);
+        root->setProperty("visible", true);
+        QCOMPARE(shown(), 2.0);
+        store->ingest(param, 3.0f);
+        QTRY_COMPARE(shown(), 3.0);
+    }
+
     void readoutCardStyle()
     {
         QVERIFY(load("gauges/DigitalReadout.qml"));

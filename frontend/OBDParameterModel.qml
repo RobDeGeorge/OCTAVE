@@ -111,6 +111,19 @@ QtObject {
         return (typeof v === "number" && isFinite(v)) ? v : NaN;
     }
 
+    // sample() for something that can be off screen: while `shown` is false it
+    // stays at the last reading and listens to nothing. Pages stay alive
+    // behind the one on screen, and a hidden text that changes still has the
+    // whole window drawn again. `held` is an object of the caller's own ({}).
+    // Bind `shown` to the item's `visible`, so it is current again at once.
+    function sampleWhile(shown, held, paramId) {
+        if (shown || held.id !== paramId) {
+            held.v = sample(paramId);
+            held.id = paramId;
+        }
+        return held.v;
+    }
+
     // The same reading in the parameter's own unit (MPH, °C, m), for code
     // that needs the native value whatever the gauges show (the 3D Jeep's
     // wheel speed)

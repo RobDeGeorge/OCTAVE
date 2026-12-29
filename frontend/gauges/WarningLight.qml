@@ -33,7 +33,8 @@ Item {
     property real max: _pInfo ? _pInfo.max : 100
     // NaN = no reading yet: the light stays off (a missing fuel level is
     // not a low one)
-    property real value: App.OBDParameterModel.sample(paramId)
+    property var _held: ({})
+    property real value: App.OBDParameterModel.sampleWhile(visible, _held, paramId)
     readonly property bool hasValue: isFinite(value)
 
     // ── Threshold ───────────────────────────────────────────────────

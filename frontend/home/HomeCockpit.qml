@@ -43,7 +43,7 @@ HomeScreen {
         property real dangerAbove: NaN
         property real dangerBelow: NaN
         readonly property real raw: {
-            var r = App.OBDParameterModel.rawValue(paramId)
+            var r = home.visible ? App.OBDParameterModel.rawValue(paramId) : undefined
             return typeof r === "number" ? r : NaN
         }
         readonly property bool danger: isFinite(raw) && ((isFinite(dangerAbove) && raw >= dangerAbove)
@@ -339,7 +339,7 @@ HomeScreen {
             anchors.bottom: parent.bottom
             height: Math.max(2, foot.height * 0.035)
             width: home.hasTrack && home.np.durationMs > 0
-                   ? parent.width * Math.min(1, home.np.positionMs / home.np.durationMs) : 0
+                   ? Math.round(parent.width * Math.min(1, home.positionMs / home.np.durationMs)) : 0
             color: App.Style.obdBarColor
         }
     }
