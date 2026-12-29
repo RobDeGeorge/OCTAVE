@@ -25,8 +25,10 @@ Item {
 
     // ── Data binding ────────────────────────────────────────────────
     // NaN until the IMU reports: no dot, no trail, "--" (not a centred 0 g)
-    readonly property real lateralG: App.OBDParameterModel.sample("LATERAL_G")
-    readonly property real longitudinalG: App.OBDParameterModel.sample("LONGITUDINAL_G")
+    property var _heldLat: ({})
+    property var _heldLon: ({})
+    readonly property real lateralG: App.OBDParameterModel.sampleWhile(visible, _heldLat, "LATERAL_G")
+    readonly property real longitudinalG: App.OBDParameterModel.sampleWhile(visible, _heldLon, "LONGITUDINAL_G")
     readonly property bool hasValue: isFinite(lateralG) && isFinite(longitudinalG)
 
     // ── Features ────────────────────────────────────────────────────

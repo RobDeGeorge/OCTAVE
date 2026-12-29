@@ -207,7 +207,10 @@ Item {
     on_AlertCellsChanged: _alertMemo = ({})
 
     // [{paramId, text}] of the cells at their critical level now, one per PID
+    // (off screen the list stays as it was, and is worked out again on return)
+    property var _alertsShown: ({ "list": [] })
     readonly property var activeAlerts: {
+        if (!visible) return _alertsShown.list
         var out = [], seen = {}
         for (var i = 0; i < _alertCells.length; i++) {
             var a = _alertCells[i]
@@ -234,6 +237,7 @@ Item {
                        "text": (a.title || info.title) + " " + Number(v).toFixed(App.OBDParameterModel.decimalsFor(a.paramId))
                                + (info.unit ? " " + info.unit : "") })
         }
+        _alertsShown.list = out
         return out
     }
 

@@ -26,7 +26,9 @@ Item {
     property real min: _pInfo ? _pInfo.min : 0
     property real max: _pInfo ? _pInfo.max : 100
     // NaN = no reading yet: "--", nothing drawn, no alert colour
-    property real value: App.OBDParameterModel.sample(paramId)
+    // Stays at the last reading while hidden (another page is up)
+    property var _held: ({})
+    property real value: App.OBDParameterModel.sampleWhile(visible, _held, paramId)
     readonly property bool hasValue: isFinite(value)
     property int decimals: 0
 

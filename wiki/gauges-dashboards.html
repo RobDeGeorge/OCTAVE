@@ -363,6 +363,7 @@
           <thead><tr><th>To do this</th><th>Use</th></tr></thead>
           <tbody>
             <tr><td>Bind a number to a reading</td><td><code>OBDParameterModel.sample(id)</code>: the value in the driver's units, or <code>NaN</code> when there is none</td></tr>
+            <tr><td>The same on a page that stays alive hidden</td><td><code>OBDParameterModel.sampleWhile(visible, held, id)</code>, <code>held</code> being a <code>({})</code> of your own: it stays at the last reading while hidden, so nothing is redrawn behind another page. The value gauges and the Home screens do this already</td></tr>
             <tr><td>Get the value as it is</td><td><code>liveValue(id)</code>: the same, but <code>undefined</code> when there is none</td></tr>
             <tr><td>Get the value in the reading's own unit</td><td><code>rawValue(id)</code></td></tr>
             <tr><td>Get title, unit, min, max, kind and decimals</td><td><code>displayInfo(id)</code> in the driver's units; <code>nativeInfo(id)</code> in the reading's own</td></tr>

@@ -51,11 +51,14 @@ Item {
                 property string param: modelData
                 property var info: homeOBDView.parameterInfo[param] ||
                                 {title: param, unit: "", minValue: 0, maxValue: 100}
-                // Live value from centralized singleton
-                property real value: App.OBDParameterModel.liveValue(param) || 0
+                // Live value from centralized singleton (the last one while
+                // another page is up)
+                property var held: ({})
+                readonly property real reading: App.OBDParameterModel.sampleWhile(visible, held, param)
+                property real value: hasValue ? reading : 0
                 // False until a reading arrives, so the card shows "--"
                 // rather than a misleading 0.0 while OBD is disconnected.
-                readonly property bool hasValue: App.OBDParameterModel.liveValue(param) !== undefined
+                readonly property bool hasValue: isFinite(reading)
 
                 // Title and reading shrink together in a card too short for
                 // them at full size (eight cards above the vehicle card)
@@ -63,15 +66,6 @@ Item {
                     var needed = (App.Spacing.mainMenuOBDTextSize + App.Spacing.mainMenuOBDDataSize) * 1.25 + dp(5)
                     var room = height - dp(5) - dp(8)
                     return room > 0 && needed > room ? Math.max(0.4, room / needed) : 1
-                }
-
-                // Animated display value - fast rolling effect
-                property real displayValue: value
-                Behavior on displayValue {
-                    NumberAnimation {
-                        duration: 50
-                        easing.type: Easing.Linear
-                    }
                 }
 
                 Layout.fillWidth: true
@@ -166,11 +160,11 @@ Item {
 
                     Rectangle {
                         visible: display.hasValue
-                        width: Math.max(dp(4), parent.width * Math.max(0, Math.min(1, (value - info.minValue) / (info.maxValue - info.minValue))))
+                        // Whole pixels, no animation (see DigitalReadout's bar)
+                        width: Math.round(Math.max(dp(4), parent.width * Math.max(0, Math.min(1, (value - info.minValue) / (info.maxValue - info.minValue)))))
                         height: parent.height
                         color: App.Style.accent
                         radius: parent.radius
-                        Behavior on width { NumberAnimation { duration: 200 } }
                     }
                 }
 
@@ -200,7 +194,7 @@ Item {
                     Text {
                         id: valueText
                         text: display.hasValue
-                              ? displayValue.toFixed(App.OBDParameterModel.decimalsFor(param)) + " " + info.unit
+                              ? display.value.toFixed(App.OBDParameterModel.decimalsFor(param)) + " " + info.unit
                               : "-- " + info.unit
                         font.pixelSize: Math.round(App.Spacing.mainMenuOBDDataSize * display.textFit)
                         font.bold: true
