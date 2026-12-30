@@ -91,13 +91,7 @@ HomeScreen {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 2.4 * home.u; height: width; radius: width / 2
                 color: home.recording ? App.Style.statusDanger : home.rule
-                SequentialAnimation on opacity {
-                    running: home.recording && home.visible
-                    loops: Animation.Infinite
-                    NumberAnimation { to: 0.25; duration: 700 }
-                    NumberAnimation { to: 1.0; duration: 700 }
-                    onRunningChanged: if (!running) recDot.opacity = 1
-                }
+                App.Blink { target: recDot; running: home.recording && home.visible }
             }
             Text {
                 anchors.verticalCenter: parent.verticalCenter

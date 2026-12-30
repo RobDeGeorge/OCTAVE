@@ -420,6 +420,14 @@ adapterSheet.<span class="fn">open</span>()</code></pre>
           colours reach an icon is in <a href="theme-system.html#themed-icon">Theme System</a>.
         </p>
 
+        <h3 id="blink">Blink</h3>
+        <p>
+          Blinks a mark, such as the red dot shown while a trip is recorded:
+          <code>App.Blink { target: dot; running: recording &amp;&amp; page.visible }</code>. The dot is solid again when
+          it stops. It is a timer and not an animation: while any animation runs, even in a pause, the whole window is
+          drawn at the screen's rate, and a trip is recorded for the whole drive.
+        </p>
+
         <h3 id="corner-brackets">CornerBrackets</h3>
         <p>
           A pulsing accent-coloured bracket at each corner of its parent. It is switched off everywhere: the settings

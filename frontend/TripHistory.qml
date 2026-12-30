@@ -314,14 +314,10 @@ Item {
                             visible: recording
                             spacing: dp(6)
                             Rectangle {
+                                id: recordingDot
                                 width: dp(8); height: dp(8); radius: dp(4)
                                 color: "#FF4444"
-                                SequentialAnimation on opacity {
-                                    running: recording && tripHistoryPage.visible
-                                    loops: Animation.Infinite
-                                    NumberAnimation { to: 0.3; duration: 700 }
-                                    NumberAnimation { to: 1.0; duration: 700 }
-                                }
+                                App.Blink { target: recordingDot; running: recording && tripHistoryPage.visible }
                             }
                             Text {
                                 text: "REC"
@@ -425,17 +421,13 @@ Item {
                                     }
                                     // The trip being recorded: a blinking red dot, as in the header
                                     Rectangle {
+                                        id: liveDot
                                         objectName: "liveDot"
                                         visible: modelData.open === true
                                         Layout.alignment: Qt.AlignTop | Qt.AlignRight
                                         width: dp(8); height: dp(8); radius: dp(4)
                                         color: "#FF4444"
-                                        SequentialAnimation on opacity {
-                                            running: modelData.open === true && tripHistoryPage.visible
-                                            loops: Animation.Infinite
-                                            NumberAnimation { to: 0.3; duration: 700 }
-                                            NumberAnimation { to: 1.0; duration: 700 }
-                                        }
+                                        App.Blink { target: liveDot; running: modelData.open === true && tripHistoryPage.visible }
                                     }
                                     Rectangle {
                                         visible: modelData.open !== true && modelData.clean === false
