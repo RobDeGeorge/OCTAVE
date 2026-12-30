@@ -601,6 +601,24 @@ private slots:
         QTRY_COMPARE(shown(), 3.0);
     }
 
+    // The recording dots: two steps by a timer (a running animation draws
+    // the window at the screen's rate all drive long), solid when it stops
+    void blinkTogglesAndEndsSolid()
+    {
+        QVERIFY(load("Blink.qml"));
+        QVERIFY2(root->inherits("QQmlTimer"), root->metaObject()->className());
+        QQuickItem dot;
+        root->setProperty("target", QVariant::fromValue(&dot));
+        root->setProperty("interval", 20);
+        root->setProperty("running", true);
+        QTRY_COMPARE(dot.opacity(), 0.3);
+        QTRY_COMPARE(dot.opacity(), 1.0);
+        QTRY_COMPARE(dot.opacity(), 0.3);
+        root->setProperty("running", false);
+        QCOMPARE(dot.opacity(), 1.0);
+        root->setProperty("target", QVariant::fromValue<QQuickItem *>(nullptr));
+    }
+
     void readoutCardStyle()
     {
         QVERIFY(load("gauges/DigitalReadout.qml"));

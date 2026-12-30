@@ -251,17 +251,13 @@ Item {
                             border.width: 3
 
                             Rectangle {
+                                id: tripDot
                                 anchors.centerIn: parent
                                 width: parent.width * 0.32
                                 height: width
                                 radius: width / 2
                                 color: tripCard.recording ? "#FF4444" : accentColor
-                                SequentialAnimation on opacity {
-                                    running: tripCard.recording && obdHome.visible
-                                    loops: Animation.Infinite
-                                    NumberAnimation { to: 0.3; duration: 700 }
-                                    NumberAnimation { to: 1.0; duration: 700 }
-                                }
+                                App.Blink { target: tripDot; running: tripCard.recording && obdHome.visible }
                             }
                         }
 
