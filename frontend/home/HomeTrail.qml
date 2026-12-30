@@ -123,7 +123,7 @@ HomeScreen {
                 readonly property int degrees: tape.base + (index - 13) * 5
                 readonly property int on: ((degrees % 360) + 360) % 360
                 readonly property bool major: on % 30 === 0
-                x: tape.width / 2 + (degrees - home.heading) * tape.perDegree
+                x: Math.round(tape.width / 2 + (degrees - home.heading) * tape.perDegree)
                 Rectangle {
                     x: -width / 2
                     y: tape.height - height
@@ -181,14 +181,17 @@ HomeScreen {
         clip: true
         readonly property real perDegree: height / 50
 
-        // The world: turned by roll, then slid by pitch
+        // The world: turned by roll, then slid by pitch. Both glide to steps
+        // no bigger than a pixel at the edge, so sensor noise below that
+        // does not keep the window redrawing at a standstill
+        readonly property real rollStep: width > 0 ? 360 / (Math.PI * width) : 0.1
         Item {
             anchors.centerIn: parent
             width: 1; height: 1
-            rotation: -home.roll
+            rotation: -Math.round(home.roll / horizon.rollStep) * horizon.rollStep
             Behavior on rotation { RotationAnimation { duration: 180; direction: RotationAnimation.Shortest } }
             Item {
-                y: home.pitch * horizon.perDegree
+                y: Math.round(home.pitch * horizon.perDegree)
                 Behavior on y { NumberAnimation { duration: 180 } }
                 Rectangle {
                     x: -width / 2

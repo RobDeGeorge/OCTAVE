@@ -25,12 +25,20 @@ Rectangle {
 
     // Trail history
     ListModel { id: trailModel }
+    // At a standstill the whole trail lies under the dot: nothing to redraw.
+    // Same pixel for as many ticks as the trail has points = settled.
+    property int _restTicks: 0
+    property point _restAt: Qt.point(NaN, NaN)
 
     Timer {
         running: connected && card.visible
         interval: 50
         repeat: true
         onTriggered: {
+            var at = Qt.point(Math.round(lateralG * circleArea.gScale), Math.round(longitudinalG * circleArea.gScale))
+            _restTicks = at.x === _restAt.x && at.y === _restAt.y ? Math.min(_restTicks + 1, 31) : 0
+            _restAt = at
+            if (_restTicks > 30) return
             trailModel.append({ "gx": lateralG, "gy": longitudinalG })
             if (trailModel.count > 30)
                 trailModel.remove(0)
@@ -149,8 +157,9 @@ Rectangle {
             // Glow behind dot
             Rectangle {
                 id: glow
-                property real dotX: circleArea.cx + (connected ? lateralG : 0) * circleArea.gScale
-                property real dotY: circleArea.cy - (connected ? longitudinalG : 0) * circleArea.gScale
+                // Glides to whole pixels: sensor noise smaller than that moves nothing
+                property real dotX: circleArea.cx + Math.round((connected ? lateralG : 0) * circleArea.gScale)
+                property real dotY: circleArea.cy - Math.round((connected ? longitudinalG : 0) * circleArea.gScale)
                 x: dotX - width / 2
                 y: dotY - height / 2
                 width: dp(22)
