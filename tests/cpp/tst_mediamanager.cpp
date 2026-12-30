@@ -361,7 +361,7 @@ private slots:
         QString tidied;
         {
             auto mm = taggedLibrary(songs);
-            waitForBackground(mm.get());
+            QTRY_VERIFY_WITH_TIMEOUT(mm->m_namesPending.isEmpty(), 10000);
             QCOMPARE(mm->get_display_name("Plain Title.wav"), QStringLiteral("Plain Title"));
             tidied = mm->get_display_name("Ann - 01 Other_Title.wav");
             QVERIFY(tidied != QStringLiteral("Ann - 01 Other_Title"));
@@ -376,6 +376,58 @@ private slots:
         QCOMPARE(mm->get_display_name("Plain Title.wav"), QStringLiteral("Plain Title"));
         QCOMPARE(mm->get_display_name("Ann - 01 Other_Title.wav"), tidied);
         waitForBackground(mm.get());
+    }
+
+    // The first scan of a new library opens no file on this thread: the names
+    // that need the artist come with the tags of the background pass
+    void aNewLibraryIsNamedInTheBackground()
+    {
+        const QString id = QUuid::createUuid().toString(QUuid::Id128).left(8);   // names the tag store has never seen
+        const QString first = "Nan - 01 " + id + "_one.wav", second = "Nan - 02 " + id + "_two.wav";
+        const int gui = MediaManager::s_guiTagReads.load();
+        auto mm = taggedLibrary({{first, "One", "Nan", "First"}, {second, "Two", "Nan", "First"}});
+        QCOMPARE(MediaManager::s_guiTagReads.load(), gui);
+        QCOMPARE(mm->m_namesPending.size(), 2);
+        QCOMPARE(mm->get_display_name(first), QFileInfo(first).completeBaseName());   // for now
+
+        QSignalSpy duration(mm.get(), &MediaManager::totalDurationChanged);   // the lists read their rows again
+        QTRY_VERIFY_WITH_TIMEOUT(duration.count() >= 1, 10000);
+        QVERIFY(mm->m_namesPending.isEmpty());
+        const QString name = mm->get_display_name(first);
+        QVERIFY2(!name.contains("Nan") && name.contains(id + " one"), qPrintable(name));
+        QCOMPARE(MediaManager::s_guiTagReads.load(), gui);
+        waitForBackground(mm.get());
+        // Kept without waiting for the app to quit
+        auto next = std::make_unique<MediaManager>();
+        QCOMPARE(next->get_display_name(first), name);
+    }
+
+    // The song that plays before the pass got to it has its tags read for
+    // that, and its name with them
+    void theSongThatPlaysIsNamedAtOnce()
+    {
+        const QString file = "Nan - 01 " + QUuid::createUuid().toString(QUuid::Id128).left(8) + "_x.wav";
+        auto mm = taggedLibrary({{file, "One", "Nan", "First"}});
+        QVERIFY(mm->m_namesPending.contains(file));
+        mm->_cache_metadata(file);
+        QVERIFY(!mm->get_display_name(file).contains("Nan"));
+        QVERIFY(!mm->m_namesPending.contains(file));
+    }
+
+    // Covers of songs seen for the first time are in the art cache when the
+    // pass is over, one file per album, without a song opened for its row
+    void newSongsGetTheirCoversInTheBackground()
+    {
+        const QString album = "Covers " + QUuid::createUuid().toString(QUuid::Id128).left(8);
+        const QString file = album + ".mp3";
+        auto mm = taggedLibrary({{file, "One", "Nan", album}}, "\xff\xd8\xff" "picture");
+        QSignalSpy duration(mm.get(), &MediaManager::totalDurationChanged);
+        QTRY_VERIFY_WITH_TIMEOUT(duration.count() >= 1, 10000);
+        waitForBackground(mm.get());
+        const QString cover = mm->_cached_art_url_for(mm->_get_album_id(file));
+        QVERIFY(!cover.isEmpty());
+        QCOMPARE(mm->get_album_art(file), cover);
+        QFile::remove(QUrl(cover).toLocalFile());
     }
 
     // While playing, the position is saved on a timer: a car cuts the power,
@@ -466,6 +518,7 @@ private slots:
         for (int i = 0; i < n; ++i)
             songs.append({QStringLiteral("%1-%2.wav").arg(prefix).arg(i, 3, 10, QLatin1Char('0')), "T", "Ann", "First"});
         auto mm = taggedLibrary(songs);
+        waitForBackground(mm.get());   // the new library's own pass: its reads are not counted
         const int before = MediaManager::s_tagReads.load();
         forgetTags(mm.get(), songs);
         // No event loop runs here: no batch has been delivered when it goes
@@ -500,7 +553,8 @@ private:
     // One second of silence as a WAV, with title / artist / album in an
     // ID3v2.4 chunk. Not a RIFF INFO chunk: TagLib 1.x (Ubuntu 22.04, the
     // release builds) reads only ID3v2 from a .wav through FileRef
-    static QByteArray wav(const Song &song)
+    // With a `cover`, the tag alone: that is all an .mp3 needs to be read
+    static QByteArray wav(const Song &song, const QByteArray &cover = {})
     {
         auto le32 = [](quint32 v) { QByteArray b(4, '\0'); qToLittleEndian(v, b.data()); return b; };
         auto le16 = [](quint16 v) { QByteArray b(2, '\0'); qToLittleEndian(v, b.data()); return b; };
@@ -521,8 +575,14 @@ private:
             const QByteArray data = QByteArray(1, '\x03') + value.toUtf8();   // 3 = UTF-8
             return QByteArray(id, 4) + syncsafe(quint32(data.size())) + QByteArray(2, '\0') + data;
         };
-        const QByteArray frames = frame("TIT2", song.title) + frame("TPE1", song.artist) + frame("TALB", song.album);
+        QByteArray frames = frame("TIT2", song.title) + frame("TPE1", song.artist) + frame("TALB", song.album);
+        if (!cover.isEmpty()) {
+            const QByteArray data = QByteArray("\x03image/jpeg\0\x03\0", 14) + cover;
+            frames += "APIC" + syncsafe(quint32(data.size())) + QByteArray(2, '\0') + data;
+        }
         const QByteArray id3 = QByteArray("ID3\x04\x00\x00", 6) + syncsafe(quint32(frames.size())) + frames;
+        if (!cover.isEmpty())
+            return id3;
         const QByteArray fmt = le16(1) + le16(1) + le32(8000) + le32(8000) + le16(1) + le16(8);
         const QByteArray body = QByteArray("WAVE") + chunk("fmt ", fmt) + chunk("data", QByteArray(8000, '\x80'))
                                 + chunk("id3 ", id3);
@@ -530,7 +590,7 @@ private:
     }
 
     // A scanned library with one folder ("Road") of tagged one-second WAVs
-    std::unique_ptr<MediaManager> taggedLibrary(const QList<Song> &songs)
+    std::unique_ptr<MediaManager> taggedLibrary(const QList<Song> &songs, const QByteArray &cover = {})
     {
         m_lib = std::make_unique<QTemporaryDir>();
         const QDir road(m_lib->filePath("Road"));
@@ -539,7 +599,7 @@ private:
             QFile f(road.filePath(song.file));
             if (!f.open(QIODevice::WriteOnly))
                 qFatal("cannot create %s", qPrintable(f.fileName()));
-            f.write(wav(song));
+            f.write(wav(song, cover));
         }
         auto mm = std::make_unique<MediaManager>();
         mm->set_library_root(m_lib->path());
@@ -548,9 +608,9 @@ private:
         return mm;
     }
 
-    // The first scan of a new file reads its tags to tidy its display name
-    // (and so knows them). Back to a library whose tags are not known: a
-    // big one on its first visit, or after the tag store was lost
+    // Back to a library whose tags are not known, whatever the pass the scan
+    // started has read by now: a big one on its first visit, or after the tag
+    // store was lost
     static void forgetTags(MediaManager *mm, const QList<Song> &songs)
     {
         for (const Song &song : songs)

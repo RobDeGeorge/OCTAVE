@@ -172,6 +172,19 @@ static QString cleanForSort(const QString &filename)
     return QString(filename).toLower().replace(re, QString());
 }
 
+// Alphabetical, by cleanForSort. The keys are made once each: made in the
+// comparison, a big playlist ran the expression tens of thousands of times
+static void sortByName(QStringList &files)
+{
+    QList<QPair<QString, QString>> keyed;   // sort key, file
+    keyed.reserve(files.size());
+    for (const QString &f : std::as_const(files))
+        keyed.append({cleanForSort(f), f});
+    std::stable_sort(keyed.begin(), keyed.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
+    for (qsizetype i = 0; i < files.size(); ++i)
+        files[i] = keyed.at(i).second;
+}
+
 std::atomic<int> MediaManager::s_tagReads{0};
 std::atomic<int> MediaManager::s_guiTagReads{0};
 
@@ -320,6 +333,7 @@ MediaManager::~MediaManager()
         m_warmDrain();
     m_warmDrain = nullptr;
     _save_meta_store();
+    _save_display_names_if_changed();
 }
 
 void MediaManager::_track(const QFuture<void> &work)
@@ -1659,9 +1673,7 @@ QString MediaManager::get_current_file()
     if (m_currentPlaylist.isEmpty()) {
         QStringList files = _get_current_playlist_files();
         if (!files.isEmpty()) {
-            std::sort(files.begin(), files.end(), [](const QString &a, const QString &b) {
-                return cleanForSort(a) < cleanForSort(b);
-            });
+            sortByName(files);
             m_currentPlaylist = files;
             m_currentIndex = 0;
             return m_currentPlaylist.first();
@@ -1674,9 +1686,7 @@ QString MediaManager::get_current_file()
     // Fallback
     QStringList files = _get_current_playlist_files();
     if (!files.isEmpty()) {
-        std::sort(files.begin(), files.end(), [](const QString &a, const QString &b) {
-            return cleanForSort(a) < cleanForSort(b);
-        });
+        sortByName(files);
         m_currentPlaylist = files;
         m_currentIndex = 0;
         return m_currentPlaylist.first();
@@ -1734,9 +1744,7 @@ void MediaManager::play_file(const QString &filename)
         if (m_shuffle) {
             m_currentPlaylist = _shuffle_playlist();
         } else {
-            std::sort(files.begin(), files.end(), [](const QString &a, const QString &b) {
-                return cleanForSort(a) < cleanForSort(b);
-            });
+            sortByName(files);
             m_currentPlaylist = files;
         }
     }
@@ -1754,9 +1762,7 @@ void MediaManager::play_file(const QString &filename)
     } else if (!m_shuffle) {
         // Rebuild alphabetical playlist
         QStringList files = _get_current_playlist_files();
-        std::sort(files.begin(), files.end(), [](const QString &a, const QString &b) {
-            return cleanForSort(a) < cleanForSort(b);
-        });
+        sortByName(files);
         m_currentPlaylist = files;
         idx = m_currentPlaylist.indexOf(filename);
         if (idx >= 0) {
@@ -1811,9 +1817,7 @@ void MediaManager::next_track()
     OCTAVE_PERF_SCOPE("media.next_track");
     if (m_currentPlaylist.isEmpty()) {
         QStringList files = _get_current_playlist_files();
-        std::sort(files.begin(), files.end(), [](const QString &a, const QString &b) {
-            return cleanForSort(a) < cleanForSort(b);
-        });
+        sortByName(files);
         m_currentPlaylist = files;
     }
 
@@ -1832,9 +1836,7 @@ void MediaManager::previous_track()
     OCTAVE_PERF_SCOPE("media.previous_track");
     if (m_currentPlaylist.isEmpty()) {
         QStringList files = _get_current_playlist_files();
-        std::sort(files.begin(), files.end(), [](const QString &a, const QString &b) {
-            return cleanForSort(a) < cleanForSort(b);
-        });
+        sortByName(files);
         m_currentPlaylist = files;
     }
 
@@ -2024,9 +2026,7 @@ void MediaManager::toggle_shuffle()
         m_currentIndex = 0;
         qCInfo(lcMedia) << "Shuffle enabled for" << m_currentPlaylistName;
     } else {
-        std::sort(files.begin(), files.end(), [](const QString &a, const QString &b) {
-            return cleanForSort(a) < cleanForSort(b);
-        });
+        sortByName(files);
 
         if (!currentSong.isEmpty()) {
             int idx = files.indexOf(currentSong);
@@ -2358,9 +2358,7 @@ void MediaManager::select_playlist(const QString &name)
         m_currentPlaylist = shuffled;
     } else {
         QStringList sorted = playlist.files;
-        std::sort(sorted.begin(), sorted.end(), [](const QString &a, const QString &b) {
-            return cleanForSort(a) < cleanForSort(b);
-        });
+        sortByName(sorted);
         m_currentPlaylist = sorted;
     }
     m_currentIndex = 0;
@@ -2768,6 +2766,7 @@ void MediaManager::_save_display_names()
         qCWarning(lcMedia) << "Failed to save display names:" << m_displayNamesPath << file.errorString();
         return;
     }
+    m_displayNamesChanged = false;
     qCInfo(lcMedia) << "Saved" << m_displayNames.size() << "display names";
 }
 
@@ -2831,12 +2830,9 @@ QString MediaManager::_strip_single_filename(const QString &filename)
     return {};
 }
 
-void MediaManager::_auto_strip_display_names()
+QStringList MediaManager::_library_files() const
 {
-    if (m_libraryRoot.isEmpty() || !QDir(m_libraryRoot).exists())
-        return;
-
-    QStringList allFiles;
+    QStringList files;
     QSet<QString> seen;
     for (auto it = m_playlists.constBegin(); it != m_playlists.constEnd(); ++it) {
         if (it->isCombined)
@@ -2844,35 +2840,61 @@ void MediaManager::_auto_strip_display_names()
         for (const QString &f : it->files) {
             if (!seen.contains(f)) {
                 seen.insert(f);
-                allFiles.append(f);
+                files.append(f);
             }
         }
     }
+    return files;
+}
 
-    if (allFiles.isEmpty())
+void MediaManager::_auto_strip_display_names()
+{
+    m_namesPending.clear();
+    if (m_libraryRoot.isEmpty() || !QDir(m_libraryRoot).exists())
         return;
 
-    int changed = 0;
-    int kept = 0;
+    int named = 0;
+    const QStringList allFiles = _library_files();
     for (const QString &filename : allFiles) {
         if (m_displayNames.contains(filename))
             continue;
-        const QString cleaned = _strip_single_filename(filename);
-        if (!cleaned.isEmpty()) {
-            m_displayNames.insert(filename, cleaned);
-            ++changed;
-        } else if (m_metadataCache.contains(filename)) {
-            // Nothing to tidy: remembered too, as the name it shows anyway,
-            // or every start looks at the file and its name again
-            m_displayNames.insert(filename, get_display_name(filename));
-            ++kept;
+#ifdef OCTAVE_TAGLIB
+        // The artist is needed, and a new library's files are not opened
+        // here: the scan runs on the UI thread. The background tag pass
+        // names each one as its tags arrive (_warm_metadata)
+        MediaMetadata stored;
+        const QString filePath = m_metaStore.contains(filename) ? _get_file_path(filename) : QString();
+        if (!m_metadataCache.contains(filename)) {
+            if (filePath.isEmpty() || !_meta_from_store(filename, filePath, &stored)) {
+                m_namesPending.insert(filename);
+                continue;
+            }
+            m_metadataCache.insert(filename, stored);
         }
+#endif
+        _tidy_name(filename);
+        ++named;
     }
+    if (named > 0 || !m_namesPending.isEmpty())
+        qCInfo(lcMedia) << "Song names:" << named << "worked out," << m_namesPending.size() << "wait for their tags, of"
+                        << allFiles.size();
+    _save_display_names_if_changed();
+}
 
-    if (changed + kept > 0) {
+// The name a song is shown by, remembered: tidied, or as it is when there is
+// nothing to tidy (or every start would look at the file and its name again)
+void MediaManager::_tidy_name(const QString &filename)
+{
+    m_namesPending.remove(filename);
+    const QString cleaned = _strip_single_filename(filename);
+    m_displayNames.insert(filename, cleaned.isEmpty() ? get_display_name(filename) : cleaned);
+    m_displayNamesChanged = true;
+}
+
+void MediaManager::_save_display_names_if_changed()
+{
+    if (m_displayNamesChanged)
         _save_display_names();
-        qCInfo(lcMedia) << "Auto-stripped" << changed << "of" << allFiles.size() << "filenames";
-    }
 }
 
 void MediaManager::strip_filenames()
@@ -2885,17 +2907,7 @@ void MediaManager::strip_filenames()
     emit scanProgress(QStringLiteral("[STRIP] Starting filename cleanup..."));
 
     int changed = 0;
-    QStringList allFiles;
-
-    for (auto it = m_playlists.constBegin(); it != m_playlists.constEnd(); ++it) {
-        if (it->isCombined)
-            continue;
-        for (const QString &f : it->files) {
-            if (!allFiles.contains(f))
-                allFiles.append(f);
-        }
-    }
-
+    const QStringList allFiles = _library_files();
     if (allFiles.isEmpty()) {
         emit scanProgress(QStringLiteral("[STRIP] No MP3 files found in library"));
         return;
@@ -2927,6 +2939,11 @@ QString MediaManager::get_display_name(const QString &filename)
 {
     if (m_displayNames.contains(filename))
         return m_displayNames.value(filename);
+    if (m_namesPending.contains(filename) && m_metadataCache.contains(filename)) {
+        // Its tags came another way (it is the song that plays)
+        _tidy_name(filename);
+        return m_displayNames.value(filename);
+    }
     // Fallback: strip any recognised audio extension
     QString name = filename;
     const QString lower = name.toLower();
@@ -3070,7 +3087,8 @@ void MediaManager::_warm_metadata(const QStringList &files)
     const QPointer<QFutureWatcher<QList<Result>>> guard(watcher);
     const auto taken = std::make_shared<int>(0);
     const auto sinceSave = std::make_shared<QElapsedTimer>();
-    const auto takeBatches = [this, guard, taken, sinceSave, generation]() {
+    const auto newFiles = std::make_shared<QStringList>();   // read for the first time: covers to fetch
+    const auto takeBatches = [this, guard, taken, sinceSave, newFiles, generation]() {
         if (!guard)
             return;
         const QFuture<QList<Result>> future = guard->future();
@@ -3108,12 +3126,17 @@ void MediaManager::_warm_metadata(const QStringList &files)
                 }
                 if (current && !m_metadataCache.contains(r.filename))
                     m_metadataCache.insert(r.filename, r.meta);
+                if (current && r.exists && m_namesPending.contains(r.filename))
+                    _tidy_name(r.filename);
+                if (current && r.exists && !r.fromStore)
+                    newFiles->append(r.filename);
             }
         }
     };
     m_warmDrain = takeBatches;   // for the destructor: what was read and not yet delivered
     connect(watcher, &QFutureWatcher<QList<Result>>::resultReadyAt, this, [takeBatches](int) { takeBatches(); });
-    connect(watcher, &QFutureWatcher<QList<Result>>::finished, this, [this, watcher, takeBatches, generation, files]() {
+    connect(watcher, &QFutureWatcher<QList<Result>>::finished, this,
+            [this, watcher, takeBatches, newFiles, cancel, generation, files]() {
         takeBatches();
         watcher->deleteLater();
         if (generation != m_warmGeneration)
@@ -3123,6 +3146,8 @@ void MediaManager::_warm_metadata(const QStringList &files)
         m_warmFiles.clear();
         if (m_metaStoreDirty && !m_metaStoreSaveTimer.isActive())
             m_metaStoreSaveTimer.start();
+        _save_display_names_if_changed();
+        _fetch_covers(*newFiles, cancel);
         _finish_stats(files);
     });
     const QFuture<QList<Result>> work = QtConcurrent::run([jobs, cancel](QPromise<QList<Result>> &promise) {
@@ -3161,6 +3186,43 @@ void MediaManager::_warm_metadata(const QStringList &files)
     });
     _track(QFuture<void>(work));
     watcher->setFuture(work);
+#endif
+}
+
+// The covers of songs seen for the first time, one per album, written to the
+// art cache on a worker: get_album_art finds them there by name, where it
+// would otherwise open the song on the UI thread as its row scrolls in
+void MediaManager::_fetch_covers(const QStringList &files, const std::shared_ptr<std::atomic_bool> &cancel)
+{
+#ifdef OCTAVE_TAGLIB
+    QList<QPair<QString, QString>> jobs;   // album id, one of its songs
+    QSet<QString> seen;
+    for (const QString &filename : files) {
+        if (jobs.size() >= m_maxCacheFiles)
+            break;   // more than the cache keeps
+        if (!m_metadataCache.contains(filename))
+            continue;
+        const QString albumId = _get_album_id(filename);
+        if (seen.contains(albumId) || m_albumArtCache.contains(albumId))
+            continue;
+        const QString filePath = _get_file_path(filename);
+        if (filePath.isEmpty())
+            continue;
+        seen.insert(albumId);
+        jobs.append({albumId, filePath});
+    }
+    if (jobs.isEmpty())
+        return;
+    _track(QtConcurrent::run([this, jobs, cancel] {   // uses this: the destructor waits
+        for (const auto &job : jobs) {
+            if (cancel->load())
+                return;
+            if (_cached_art_url_for(job.first).isEmpty())
+                _extract_art_for(job.second, job.first);
+        }
+    }));
+#else
+    Q_UNUSED(files) Q_UNUSED(cancel)
 #endif
 }
 

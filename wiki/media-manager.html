@@ -324,7 +324,7 @@
           <li><strong>The tag store.</strong> Title, artist, album and length of every song read so far are kept in <code>metadata_cache.json</code> in the <a href="settings-manager.html">config folder</a>. An entry is used as long as the file's size and modification time are unchanged; otherwise the file is read again.</li>
           <li><strong>Background reading.</strong> When a playlist is selected, a worker thread goes through it, taking each song from the store or reading the file. Until it is done, rows show placeholders and the song / album / artist counts show the previous values; the screens fill in when <code>totalDurationChanged</code>, <code>albumCountChanged</code> and <code>artistCountChanged</code> arrive. A view that sorts by artist or album should sort again then.</li>
           <li><strong>It survives being cut off.</strong> The store is written every 30 seconds while a pass runs, so a library too big to read in one drive carries on where it stopped.</li>
-          <li><strong>Titles.</strong> The title of every song, tidied where it needed it, is kept in <code>display_names.json</code> beside it, so each name is worked out once.</li>
+          <li><strong>Titles.</strong> The title of every song, tidied where it needed it, is kept in <code>display_names.json</code> beside it, so each name is worked out once. Tidying needs the artist, so a new song shows its file name until the background pass has read its tags. The covers of new songs are fetched in the background after that.</li>
         </ul>
         <h3 id="album-art">Covers</h3>
         <p>
