@@ -266,6 +266,9 @@ Item {
             id: backgroundContainer
             anchors.fill: parent
             z: -1
+            // Kept as one picture: the effect's last pass covers the whole area and
+            // ran again for every frame drawn in front of it
+            layer.enabled: true
 
             Grid {
                 id: albumArtGrid
@@ -338,7 +341,6 @@ Item {
                 id: colorOverlay
                 anchors.fill: parent
                 color: Qt.rgba(0, 0, 0, (settingsManager ? settingsManager.backgroundOverlayOpacity : 80) / 100)
-                layer.enabled: true
             }
         }
 

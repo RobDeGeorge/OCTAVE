@@ -89,6 +89,9 @@ Item {
         active: root.showBackground
         sourceComponent: Item {
             clip: true
+            // Kept as one picture: the effect's last pass covers the whole area and
+            // ran again for every frame drawn in front of it
+            layer.enabled: true
             Image {
                 anchors.fill: parent
                 source: root._art
