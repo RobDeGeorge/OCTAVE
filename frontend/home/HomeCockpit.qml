@@ -98,7 +98,7 @@ HomeScreen {
                     height: Math.max(4, lean.height * 0.13)
                     color: lit ? (lean.danger ? App.Style.statusDanger : App.Style.obdBarColor)
                                : Qt.rgba(App.Style.obdLabelColor.r, App.Style.obdLabelColor.g, App.Style.obdLabelColor.b, 0.16)
-                    Behavior on color { ColorAnimation { duration: 160 } }
+                    // (no fade: a reading on the edge of a segment starts one at every sample)
                     // x' = x + k y: a parallelogram
                     transform: Matrix4x4 {
                         matrix: Qt.matrix4x4(1, lean.flip ? 0.45 : -0.45, 0, 0,  0, 1, 0, 0,  0, 0, 1, 0,  0, 0, 0, 1)
