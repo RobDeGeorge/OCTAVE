@@ -422,7 +422,7 @@ adapterSheet.<span class="fn">open</span>()</code></pre>
 
         <h3 id="blink">Blink</h3>
         <p>
-          Blinks a mark, such as the red dot shown while a trip is recorded:
+          Blinks a mark, such as the red dot shown while a trip is recorded, a dashboard's alert banner or a warning light:
           <code>App.Blink { target: dot; running: recording &amp;&amp; page.visible }</code>. The dot is solid again when
           it stops. It is a timer and not an animation: while any animation runs, even in a pause, the whole window is
           drawn at the screen's rate, and a trip is recorded for the whole drive.

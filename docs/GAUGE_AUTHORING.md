@@ -241,7 +241,7 @@ Binary tell-tale indicator bound to a threshold condition. Small (ideally square
 | `inactiveColor`     | color  | dark tint of `obdBoxBackground`           | Dim color when off.                                                |
 | `activeLabelColor`  | color  | by luminance of `activeColor`             | Label color when lit: dark (`#141414`) on a light lamp (amber, yellow), white on a dark one. |
 | `labelColor`        | color  | `App.Style.obdLabelColor`                 | Label color when off.                                              |
-| `pulse`             | bool   | `false`                                   | Optional 1Hz opacity pulse while lit — reserve for critical alerts.|
+| `pulse`             | bool   | `false`                                   | Optional 1 Hz blink (dimmed and back) while lit — reserve for critical alerts.|
 | `maxSize`           | real   | `0`                                       | Cap on the lamp's size in dp; `0` fills the cell.                  |
 
 Keep pulse off by default. Blinking is visually loud and in a car infotainment context should be used sparingly (overtemp, overrev, low oil pressure — not fuel trim drift).

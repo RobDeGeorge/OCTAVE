@@ -86,15 +86,12 @@ Item {
         Behavior on color       { ColorAnimation { duration: 160 } }
         Behavior on border.color { ColorAnimation { duration: 160 } }
 
-        // Attention pulse — only drives opacity while lit + enabled.
-        // When stopped, opacity falls back to the static binding (1.0).
-        opacity: 1.0
-        SequentialAnimation on opacity {
+        // Attention pulse, 1 Hz, solid when it ends
+        App.Blink {
+            target: light
+            low: 0.45
+            interval: 500
             running: root._active && root.pulse && root.visible  // visible includes hidden pages/sections
-            loops: Animation.Infinite
-            alwaysRunToEnd: false
-            NumberAnimation { from: 1.0; to: 0.45; duration: 500; easing.type: Easing.InOutSine }
-            NumberAnimation { from: 0.45; to: 1.0; duration: 500; easing.type: Easing.InOutSine }
         }
 
         Text {
