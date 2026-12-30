@@ -1,6 +1,7 @@
 // Blink.qml
 //
-// Blinks `target` for as long as something goes on (the recording dots):
+// Blinks `target` for as long as something goes on (the recording dots,
+// a warning):
 //     Rectangle { id: dot; App.Blink { target: dot; running: recording && page.visible } }
 // A Timer on purpose. While any animation runs, even in a pause, the whole
 // window is drawn at the screen's rate, and a trip is recorded for the

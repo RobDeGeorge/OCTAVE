@@ -242,6 +242,7 @@ Item {
     }
 
     Rectangle {
+        id: alertBanner
         objectName: "dashAlertBanner"
         visible: root.activeAlerts.length > 0
         z: 50
@@ -252,12 +253,12 @@ Item {
         height: alertText.implicitHeight + App.Spacing.dp(10)
         radius: height / 2
         color: App.Style.statusDanger
-        SequentialAnimation on opacity {
+        App.Blink {
+            target: alertBanner
+            low: 0.7
+            interval: 600
             // Not while the dashboard is off screen (another page, swiped away)
             running: root.activeAlerts.length > 0 && root.visible
-            loops: Animation.Infinite
-            NumberAnimation { to: 0.7; duration: 600; easing.type: Easing.InOutQuad }
-            NumberAnimation { to: 1.0; duration: 600; easing.type: Easing.InOutQuad }
         }
         Text {
             id: alertText
