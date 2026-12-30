@@ -15,6 +15,7 @@
 
 #include <QElapsedTimer>
 #include <QObject>
+#include <QSemaphore>
 #include <QThread>
 #include <atomic>
 
@@ -40,6 +41,7 @@ private:
     const int m_abortMs;
     const int m_startupGraceMs;
     std::atomic<bool> m_running{false};
+    QSemaphore m_wake;   // released by stop(): ends the wait between pings
     // Monotonic (a wall-clock jump, e.g. NTP setting the RTC-less Pi's clock,
     // must not read as a stall); m_lastPong is ms on m_clock, written on the GUI thread
     QElapsedTimer m_clock;
