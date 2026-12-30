@@ -619,6 +619,29 @@ private slots:
         root->setProperty("target", QVariant::fromValue<QQuickItem *>(nullptr));
     }
 
+    // Noise smaller than a pixel must not start the dot's glide
+    void gForceDotIgnoresNoiseSmallerThanAPixel()
+    {
+        QVERIFY(load("gauges/GForceGauge.qml"));
+        root->setProperty("width", 200);
+        root->setProperty("height", 200);
+        store->ingest("LATERAL_G", 0.5f);
+        store->ingest("LONGITUDINAL_G", 0.0f);
+        const double px = root->property("maxG").toDouble() / root->property("_r").toDouble();
+        QVERIFY(px > 0);
+        const auto lat = [&] { return root->property("_animLat").toDouble(); };
+        QTRY_VERIFY(std::abs(lat() - 0.5) <= px / 2 + 1e-6);
+        QTest::qWait(150);   // settled
+        const double at = lat();
+        QSignalSpy moved(root.get(), SIGNAL(_animLatChanged()));
+        store->ingest("LATERAL_G", float(at + px * 0.3));
+        QTRY_VERIFY(std::abs(root->property("lateralG").toDouble() - (at + px * 0.3)) < 1e-4);
+        QTest::qWait(150);
+        QCOMPARE(moved.count(), 0);
+        store->ingest("LATERAL_G", float(at + px * 3));
+        QTRY_VERIFY(std::abs(lat() - (at + px * 3)) < px * 0.01);
+    }
+
     void readoutCardStyle()
     {
         QVERIFY(load("gauges/DigitalReadout.qml"));

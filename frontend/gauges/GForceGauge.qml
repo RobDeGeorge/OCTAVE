@@ -43,9 +43,15 @@ Item {
     property color valueColor: App.Style.obdValueColor
 
     // ── Computed ────────────────────────────────────────────────────
-    property real _animLat: hasValue ? lateralG : 0
+    // To the nearest whole pixel: sensor noise smaller than that would start
+    // the glide, and a redraw of the window, at every sample at a standstill
+    function _toPixel(g) {
+        var perG = maxG > 0 ? _r / maxG : 0
+        return perG > 0 ? Math.round(g * perG) / perG : g
+    }
+    property real _animLat: hasValue ? _toPixel(lateralG) : 0
     Behavior on _animLat { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
-    property real _animLon: hasValue ? longitudinalG : 0
+    property real _animLon: hasValue ? _toPixel(longitudinalG) : 0
     Behavior on _animLon { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
 
     readonly property real _r: Math.min(width, height) / 2 - App.Spacing.dp(6)
@@ -114,7 +120,7 @@ Item {
         running: root.visible && root.showTrail
         onTriggered: {
             if (!root.hasValue) return
-            var p = root._ringPos(root.lateralG, root.longitudinalG)
+            var p = root._ringPos(root._toPixel(root.lateralG), root._toPixel(root.longitudinalG))
             var t = root._trail.slice(-(root._trailMax - 1))
             t.push({ "tx": p.x, "ty": p.y })
             root._trail = t
