@@ -370,6 +370,7 @@ private:
     // Nothing on the GUI thread opens a music file for the statistics or a
     // sort.
     void _warm_metadata(const QStringList &files);
+    void _fetch_covers(const QStringList &files, const std::shared_ptr<std::atomic_bool> &cancel);
     void _finish_stats(const QStringList &files);
     // The loaded track is about to be deleted or moved: let go of the file
     bool _is_loaded_track(const QString &filename) const;
@@ -409,6 +410,9 @@ private:
     void _load_display_names();
     void _save_display_names();
     void _auto_strip_display_names();
+    QStringList _library_files() const;   // every song once
+    void _tidy_name(const QString &filename);
+    void _save_display_names_if_changed();
     QString _strip_single_filename(const QString &filename);
     void _scan_library_inner(bool resetDisplayNames);
     void _precache_tracks(const QStringList &filenames);
@@ -521,6 +525,8 @@ private:
     // Display names
     QHash<QString, QString> m_displayNames;
     QString m_displayNamesPath;
+    QSet<QString> m_namesPending;       // songs whose name waits for their tags
+    bool m_displayNamesChanged = false; // since the last save
 
     // Persistent metadata store (see _load_meta_store)
     QJsonObject m_metaStore;
