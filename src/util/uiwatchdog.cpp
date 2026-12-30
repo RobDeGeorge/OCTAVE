@@ -71,6 +71,7 @@ void UiWatchdog::start()
 {
     if (m_running.exchange(true))
         return;
+    while (m_wake.tryAcquire()) { }   // left over from an earlier stop()
     m_clock.start();
     m_lastPong = 0;
 #ifdef OCTAVE_WASM
@@ -87,6 +88,7 @@ void UiWatchdog::stop()
 {
     if (!m_running.exchange(false))
         return;
+    m_wake.release();   // or quitting waits out the rest of a ping
     m_thread.quit();
     m_thread.wait(2000);
 }
@@ -99,8 +101,7 @@ void UiWatchdog::loop()
     bool browserPaused = false;   // wasm: the stall is a hidden page
     qint64 stallStart = 0;
     while (m_running.load()) {
-        QThread::msleep(static_cast<unsigned long>(m_pingMs));
-        if (!m_running.load())
+        if (m_wake.tryAcquire(1, m_pingMs) || !m_running.load())
             break;
         // Ping: runs on the GUI thread when the event loop gets to it
         QMetaObject::invokeMethod(this, [this] { m_lastPong = m_clock.elapsed(); },

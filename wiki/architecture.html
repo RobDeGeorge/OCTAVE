@@ -313,6 +313,7 @@ Connections {                              <span class="cmt">// a signal</span>
           A frozen screen in a car has nobody watching a terminal. So a small thread asks the main thread to answer
           every 2 seconds. If no answer comes for 5 seconds it writes <code>UI thread blocked for N s and
           counting</code> to the log, and <code>responsive again after N s</code> when the screen comes back.
+          Quitting wakes the thread, so the app does not wait out those 2 seconds on the way out.
         </p>
         <p>
           On desktop Linux it also acts (not on Android, where nothing would start the app again). After 15 seconds it writes what every thread was doing to
