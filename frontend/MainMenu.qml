@@ -172,6 +172,9 @@ Item {
                 id: backgroundContainer
                 anchors.fill: parent
                 z: -1
+                // Kept as one picture: the effect's last pass covers the whole area and
+                // ran again for every frame drawn in front of it
+                layer.enabled: true
 
                 Image {
                     id: backgroundArtImage

@@ -29,6 +29,9 @@ HomeScreen {
     Item {
         anchors.fill: parent
         clip: true
+        // Kept as one picture: the effect's last pass covers the whole area and
+        // ran again for every frame drawn in front of it
+        layer.enabled: true
         Image {
             id: backdrop
             anchors.fill: parent
